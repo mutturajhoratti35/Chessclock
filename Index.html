@@ -1,0 +1,244 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>30 Second Chess Clock</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #101820;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 18px;
+}
+
+main {
+  width: min(100%, 440px);
+  text-align: center;
+}
+
+h1 { font-size: 25px; }
+
+.hint { color: #b9c4ce; }
+
+.clock {
+  width: 100%;
+  min-height: 205px;
+  border: 0;
+  border-radius: 22px;
+  margin: 10px 0;
+  font-size: 80px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.opponent {
+  background: #d8e4ed;
+  color: #15212b;
+}
+
+.you {
+  background: #247a55;
+  color: white;
+}
+
+.active {
+  outline: 5px solid #f6c945;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.controls button {
+  flex: 1;
+  padding: 14px 10px;
+  border: 1px solid #62717e;
+  border-radius: 12px;
+  background: #263541;
+  color: white;
+  font-size: 16px;
+}
+
+#status {
+  margin-top: 16px;
+  color: #f6d66b;
+  font-weight: bold;
+  min-height: 28px;
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>♟ 30-Second Chess Clock</h1>
+<p class="hint">Tap your side after completing each move.</p>
+
+<button id="opp" class="clock opponent">30</button>
+<div>OPPONENT</div>
+
+<button id="me" class="clock you">30</button>
+<div>YOU</div>
+
+<div class="controls">
+<button id="start">Start</button>
+<button id="pause">Pause</button>
+<button id="reset">Reset</button>
+</div>
+
+<div id="status">
+Press Start. Opponent moves first.
+</div>
+
+</main>
+
+<script>
+const TURN_SECONDS = 30;
+
+let remaining = {
+  opponent: 30,
+  you: 30
+};
+
+let active = "opponent";
+let running = false;
+let timer = null;
+let lastTick = 0;
+
+const opp = document.getElementById("opp");
+const me = document.getElementById("me");
+const status = document.getElementById("status");
+
+function render() {
+  opp.textContent = remaining.opponent;
+  me.textContent = remaining.you;
+
+  opp.classList.toggle(
+    "active",
+    running && active === "opponent"
+  );
+
+  me.classList.toggle(
+    "active",
+    running && active === "you"
+  );
+
+  opp.disabled = !running || active !== "opponent";
+  me.disabled = !running || active !== "you";
+}
+
+function stop(message) {
+  running = false;
+  clearInterval(timer);
+  timer = null;
+  status.textContent = message;
+  render();
+}
+
+function tick() {
+  const now = Date.now();
+  const elapsed = Math.floor((now - lastTick) / 1000);
+
+  if (elapsed < 1) return;
+
+  lastTick += elapsed * 1000;
+
+  remaining[active] = Math.max(
+    0,
+    remaining[active] - elapsed
+  );
+
+  if (remaining[active] === 0) {
+    const loser =
+      active === "opponent" ? "Opponent" : "You";
+
+    stop(loser + " ran out of time!");
+    return;
+  }
+
+  render();
+}
+
+function start() {
+  if (running) return;
+
+  running = true;
+  lastTick = Date.now();
+
+  status.textContent =
+    active === "opponent"
+      ? "Opponent's turn."
+      : "Your turn.";
+
+  timer = setInterval(tick, 100);
+  render();
+}
+
+function switchTurn(player) {
+  if (!running || active !== player) return;
+
+  remaining[player] = TURN_SECONDS;
+
+  active =
+    player === "opponent" ? "you" : "opponent";
+
+  lastTick = Date.now();
+
+  status.textContent =
+    active === "opponent"
+      ? "Opponent's turn."
+      : "Your turn.";
+
+  render();
+}
+
+opp.addEventListener("click", () => {
+  switchTurn("opponent");
+});
+
+me.addEventListener("click", () => {
+  switchTurn("you");
+});
+
+document.getElementById("start")
+.addEventListener("click", start);
+
+document.getElementById("pause")
+.addEventListener("click", () => {
+  if (running) stop("Paused.");
+});
+
+document.getElementById("reset")
+.addEventListener("click", () => {
+  clearInterval(timer);
+  timer = null;
+
+  remaining = {
+    opponent: 30,
+    you: 30
+  };
+
+  active = "opponent";
+  running = false;
+
+  status.textContent =
+    "Reset. Press Start. Opponent moves first.";
+
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
